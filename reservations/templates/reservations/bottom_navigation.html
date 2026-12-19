@@ -1,0 +1,14 @@
+<nav class="bottom-nav" aria-label="Primary navigation">
+  <a href="{% url 'home' %}" class="{% if active_page == 'home' %}is-active{% endif %}" {% if active_page == "home" %}aria-current="page"{% endif %}>
+    <span aria-hidden="true">⌂</span><small>Home</small>
+  </a>
+  <a href="{% url 'home' %}#map" class="{% if active_page == 'map' %}is-active{% endif %}" {% if active_page == "map" %}aria-current="page"{% endif %}>
+    <span aria-hidden="true">⌖</span><small>Map</small>
+  </a>
+  <a href="{% url 'reservation_history' %}" class="{% if active_page == 'bookings' %}is-active{% endif %}" {% if active_page == "bookings" %}aria-current="page"{% endif %}>
+    <span aria-hidden="true">▤</span><small>Bookings</small>
+  </a>
+  <a href="{% url 'profile' %}" class="{% if active_page == 'profile' %}is-active{% endif %}" {% if active_page == "profile" %}aria-current="page"{% endif %}>
+    <span aria-hidden="true">◉</span><small>Profile</small>
+  </a>
+</nav>

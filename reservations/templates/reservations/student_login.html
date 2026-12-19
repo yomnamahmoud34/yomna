@@ -1,0 +1,40 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1769d2">
+  <link rel="apple-touch-icon" href="{% static 'reservations/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'reservations/manifest.json' %}">
+  <link rel="stylesheet" href="{% static 'reservations/styles.css' %}">
+  <title>Sign in — Parking Breeze</title>
+</head>
+<body class="booking-page">
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark">P</span><span>parking<span class="brand-light">breeze</span></span></a>
+  </header>
+  <main>
+    <section class="booking-hero">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> WELCOME BACK</p>
+      <h1>Sign in securely.</h1>
+      <p>Use your Parking Breeze account to manage student eligibility, vehicles, and reservations.</p>
+    </section>
+    <section class="auth-layout">
+      <div class="booking-card">
+        <form method="post" class="operator-form">
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="booking-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+          {% for field in form %}
+            <div class="booking-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+          {% endfor %}
+          <input type="hidden" name="next" value="{{ next }}">
+          <button class="reservation-button" type="submit">Sign in</button>
+        </form>
+        <p class="auth-switch">Need an account? <a href="{% url 'student_register' %}">Register as a student</a></p>
+      </div>
+    </section>
+  </main>
+  {% include "reservations/bottom_navigation.html" with active_page="profile" %}
+</body>
+</html>

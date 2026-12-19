@@ -1,0 +1,95 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1769d2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Parking Breeze">
+  <link rel="apple-touch-icon" href="{% static 'reservations/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'reservations/manifest.json' %}">
+  <link rel="icon" href="{% static 'reservations/icon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'reservations/styles.css' %}">
+  <title>List an authorized space — Parking Breeze</title>
+</head>
+<body class="booking-page">
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}" aria-label="Parking Breeze home">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>parking<span class="brand-light">breeze</span></span>
+    </a>
+  </header>
+  <main>
+    <section class="booking-hero">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> FOR PARKING OPERATORS</p>
+      <h1>List your authorized space.</h1>
+      <p>Register an outdoor school lot, private driveway, or authorized street space. Listings are reviewed before they appear in search or accept reservations.</p>
+    </section>
+    <section class="operator-layout">
+      <div class="booking-card operator-registration-card">
+        {% if messages %}
+          {% for message in messages %}
+            <p class="history-message {{ message.tags }}" role="status">{{ message }}</p>
+          {% endfor %}
+        {% endif %}
+        <h2>Space and operator details</h2>
+        <p class="booking-card-intro">Only list spaces you own or have permission to offer. New listings remain inactive until approved.</p>
+        <form method="post" class="operator-form">
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="booking-errors" role="alert">{{ form.non_field_errors }}</div>
+          {% endif %}
+          {% for field in form %}
+            <div class="booking-field{% if field.name == 'authorization_confirmed' %} authorization-field{% endif %}">
+              {% if field.name == "authorization_confirmed" %}
+                <label class="simulated-payment-check">{{ field }}<span>{{ field.label }}</span></label>
+              {% else %}
+                {{ field.label_tag }}
+                {{ field }}
+              {% endif %}
+              {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+              {{ field.errors }}
+            </div>
+          {% endfor %}
+          <button class="location-button operator-geolocation" id="operator-location" type="button">◎ Fill coordinates from my location</button>
+          <button class="reservation-button" type="submit">Submit listing for review <span aria-hidden="true">→</span></button>
+        </form>
+      </div>
+      <aside class="operator-review-note">
+        <h2>What happens next?</h2>
+        <p>We save your listing as pending review. An administrator must approve it before it becomes searchable and reservable.</p>
+        <p>All public sample locations are clearly marked. Operator submissions are not sample data, and approval is not a guarantee of legal authorization.</p>
+      </aside>
+    </section>
+  </main>
+  {% include "reservations/bottom_navigation.html" with active_page="profile" %}
+  <script>
+    const locateButton = document.getElementById("operator-location");
+    locateButton.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        locateButton.textContent = "Location is not available in this browser";
+        return;
+      }
+      locateButton.disabled = true;
+      locateButton.textContent = "Finding your location…";
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          document.getElementById("id_latitude").value = coords.latitude.toFixed(6);
+          document.getElementById("id_longitude").value = coords.longitude.toFixed(6);
+          locateButton.textContent = "Coordinates added";
+          locateButton.disabled = false;
+        },
+        () => {
+          locateButton.textContent = "Location permission unavailable";
+          locateButton.disabled = false;
+        },
+        { enableHighAccuracy: false, timeout: 10000 },
+      );
+    });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("{% url 'service_worker' %}");
+    }
+  </script>
+</body>
+</html>

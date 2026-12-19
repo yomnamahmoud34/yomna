@@ -1,0 +1,141 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1769d2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Parking Breeze">
+  <link rel="apple-touch-icon" href="{% static 'reservations/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'reservations/manifest.json' %}">
+  <link rel="icon" href="{% static 'reservations/icon.svg' %}" type="image/svg+xml">
+  <title>Find a table — Parkingbreeze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'reservations/styles.css' %}">
+</head>
+<body class="restaurant-page">
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}" aria-label="Parkingbreeze home">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>parking<span class="brand-light">breeze</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-link" href="{% url 'home' %}">Find parking</a>
+      <a class="nav-link active" href="{% url 'restaurant_search' %}">Restaurants</a>
+      <a class="nav-link" href="{% url 'home' %}#how-it-works">How it works</a>
+    </nav>
+    <a class="host-link" href="{% url 'home' %}">Back to parking <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="restaurant-hero">
+      <div class="restaurant-heading">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> GOOD FOOD, RIGHT ON TIME</p>
+        <h1>Make room for<br><span>something delicious.</span></h1>
+        <p class="restaurant-intro">Find a table that fits your plans. Pick your date, time, and party size to see sample availability.</p>
+      </div>
+      <div class="restaurant-art" aria-hidden="true">
+        <span class="plate plate-back"></span>
+        <span class="plate plate-front"><i></i></span>
+        <span class="fork">⌁</span>
+        <span class="food-leaf">✦</span>
+      </div>
+      <form class="reservation-search" action="{% url 'restaurant_search' %}" method="get">
+        <div class="reservation-field location-reservation-field">
+          {{ form.location.label_tag }}
+          {{ form.location }}
+          {{ form.location.errors }}
+        </div>
+        <div class="reservation-field">
+          {{ form.date.label_tag }}
+          {{ form.date }}
+          {{ form.date.errors }}
+        </div>
+        <div class="reservation-field">
+          {{ form.time.label_tag }}
+          {{ form.time }}
+          {{ form.time.errors }}
+        </div>
+        <div class="reservation-field party-field">
+          {{ form.party_size.label_tag }}
+          {{ form.party_size }}
+          {{ form.party_size.errors }}
+        </div>
+        <button class="reservation-button" type="submit">Find a table <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+
+    <section class="restaurant-results" aria-labelledby="restaurant-results-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">{% if has_searched %}YOUR TABLE SEARCH{% else %}A FEW LOCAL FAVORITES{% endif %}</p>
+          <h2 id="restaurant-results-title">
+            {% if has_searched %}Available restaurants{% else %}Find your next favorite{% endif %}
+          </h2>
+        </div>
+        <p class="results-note"><span class="live-dot"></span> Sample availability · Seattle</p>
+      </div>
+
+      {% if form.errors %}
+        <div class="search-message error-message" role="alert">Check the highlighted fields and try again.</div>
+      {% elif spots %}
+        {% if selected_date %}
+          <p class="search-summary">
+            {{ selected_date|date:"l, F j" }} at {{ selected_time|time:"g:i A" }} · party of {{ party_size }}
+          </p>
+        {% endif %}
+        <div class="restaurant-grid">
+          {% for restaurant in spots %}
+            <article class="restaurant-card">
+              <div class="restaurant-card-art {{ restaurant.color }}">
+                <span class="table-glow"></span>
+                <span class="table-circle"></span>
+                <span class="table-mark">{{ restaurant.icon }}</span>
+                <span class="restaurant-label">{{ restaurant.cuisine }}</span>
+              </div>
+              <div class="restaurant-card-info">
+                <div class="restaurant-title-row">
+                  <h3>{{ restaurant.name }}</h3>
+                  <span class="restaurant-rating">★ {{ restaurant.rating }}</span>
+                </div>
+                <p class="restaurant-location">{{ restaurant.area }} <span>·</span> {{ restaurant.price }}</p>
+                <p class="restaurant-address">{{ restaurant.address }}</p>
+                <div class="table-availability">
+                  <span class="availability-check" aria-hidden="true">✓</span>
+                  <span><strong>{{ restaurant.available_tables }} tables</strong> available for your time</span>
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% elif has_searched %}
+        <div class="empty-state" role="status">
+          <span class="empty-icon" aria-hidden="true">◷</span>
+          <h3>No tables available</h3>
+          <p>Try another time, date, party size, or nearby neighborhood.</p>
+        </div>
+      {% else %}
+        <div class="search-message">
+          Choose a date, time, and party size to check the sample table availability.
+        </div>
+      {% endif %}
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">P</span><span>parking<span class="brand-light">breeze</span></span></a>
+    <p>Make room for what matters.</p>
+    <span>© 2026 Parkingbreeze · Demo experience</span>
+  </footer>
+  {% include "reservations/bottom_navigation.html" with active_page="home" %}
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("{% url 'service_worker' %}");
+    }
+  </script>
+</body>
+</html>

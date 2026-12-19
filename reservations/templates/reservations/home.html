@@ -1,0 +1,239 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1769d2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Parking Breeze">
+  <link rel="apple-touch-icon" href="{% static 'reservations/apple-touch-icon.png' %}">
+  <title>Parking Breeze — parking and fuel</title>
+  <link rel="manifest" href="{% static 'reservations/manifest.json' %}">
+  <link rel="icon" href="{% static 'reservations/icon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'reservations/styles.css' %}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}" aria-label="Parkingbreeze home">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>parking<span class="brand-light">breeze</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-link active" href="#find-parking">Find parking</a>
+      <a class="nav-link" href="#map">Map</a>
+      <a class="nav-link" href="{% url 'reservation_history' %}">Bookings</a>
+      <a class="nav-link" href="{% url 'restaurant_search' %}">Restaurants</a>
+      <a class="nav-link" href="{% url 'operator_registration' %}">List a space</a>
+    </nav>
+    <a class="host-link" href="{% url 'profile' %}">Install guide <span aria-hidden="true">↓</span></a>
+    <button class="install-app-button" id="install-app" type="button" hidden>Install app</button>
+  </header>
+
+  <main>
+    {% if messages %}
+      <div class="history-messages" role="status">
+        {% for message in messages %}<p class="history-message {{ message.tags }}">{{ message }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    <section class="hero" id="find-parking">
+      <div class="hero-content">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT STOP, SORTED</p>
+        <h1>Find a spot.<br><span>Keep moving.</span></h1>
+        <p class="hero-copy">Discover outdoor lots, private driveways, and authorized street parking — all on one map.</p>
+
+        <form class="search-panel" action="{% url 'home' %}" method="get">
+          <input type="hidden" name="category" value="{{ category }}">
+          <label class="search-field location-field">
+            <span class="field-icon pin-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            </span>
+            <span class="field-copy">
+              <span class="field-label">Search a location</span>
+              <input id="location-search" type="text" name="location" placeholder="Neighborhood, venue, or address" value="{{ location }}" autocomplete="street-address">
+            </span>
+          </label>
+          <label class="search-field time-field">
+            <span class="field-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+            </span>
+            <span class="field-copy">
+              <span class="field-label">Arrival</span>
+              <input type="datetime-local" name="arrival" value="{{ arrival }}">
+            </span>
+          </label>
+          <label class="search-field time-field">
+            <span class="field-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <span class="field-copy">
+              <span class="field-label">Departure</span>
+              <input type="datetime-local" name="departure" value="{{ departure }}">
+            </span>
+          </label>
+          <button class="search-button" type="submit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+            <span>{% if category == "gas" %}Find fuel{% else %}Search map{% endif %}</span>
+          </button>
+        </form>
+        <button class="location-button" id="use-location" type="button">◎ Find parking near me</button>
+        <a class="operator-cta" href="{% url 'operator_registration' %}">Operate an authorized space? Register it here →</a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="sun-disc"></div>
+        <div class="art-cloud cloud-one"></div>
+        <div class="art-cloud cloud-two"></div>
+        <div class="hill hill-back"></div>
+        <div class="hill hill-front"></div>
+        <div class="road">
+          <span class="road-dash dash-one"></span><span class="road-dash dash-two"></span><span class="road-dash dash-three"></span>
+        </div>
+        <div class="parking-pin"><span>✓</span><i></i></div>
+        <div class="art-car"><span class="car-window"></span><span class="car-wheel wheel-one"></span><span class="car-wheel wheel-two"></span></div>
+        <div class="art-sparkle sparkle-one">✦</div><div class="art-sparkle sparkle-two">✦</div>
+      </div>
+      <div class="hero-bottom">
+        <span>MADE FOR THE WAY YOU MOVE</span>
+        <span class="scroll-cue">SCROLL TO EXPLORE <i>↓</i></span>
+      </div>
+    </section>
+
+    <section class="map-section" id="map" aria-labelledby="map-title">
+      <div class="section-heading">
+        <div><p class="section-kicker">EXPLORE NEARBY</p><h2 id="map-title">Find your next stop</h2></div>
+        <div class="map-legend"><span><i class="parking-legend"></i> Parking</span><span><i class="fuel-legend"></i> Gas stations</span></div>
+      </div>
+      <p class="availability-update" id="availability-status" role="status"
+         data-availability-url="{% url 'parking_availability' %}"
+         data-arrival="{{ arrival }}" data-departure="{{ departure }}">
+        Availability refreshes automatically.
+      </p>
+      <div id="parking-map" class="interactive-map" role="application" aria-label="Map of sample parking and gas station locations"></div>
+      <div id="map-fallback" class="map-fallback" role="status">
+        <span id="map-fallback-message">If the interactive map does not load, browse the listings below.</span>
+        <a href="#results-title">Browse results</a>
+      </div>
+      <p class="map-disclaimer">“Sample data” pins are illustrative, not verified or live locations. Map tiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and © <a href="https://carto.com/attributions">CARTO</a>.</p>
+      <nav class="neighborhood-shortcuts" aria-label="Long Island neighborhoods">
+        {% for neighborhood in neighborhoods %}
+          <a href="{% url 'home' %}?location={{ neighborhood|urlencode }}&amp;category={{ category }}#map">{{ neighborhood }}</a>
+        {% endfor %}
+      </nav>
+    </section>
+
+    <section class="results-section" aria-labelledby="results-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">{% if has_searched %}YOUR SEARCH{% else %}PARKING & FUEL{% endif %}</p>
+          <h2 id="results-title">{% if category == "gas" %}Gas stations{% elif nearby_search %}Parking near your location{% elif location %}Spots near {{ location }}{% else %}Parking near Long Island{% endif %}</h2>
+        </div>
+        <div class="category-switch" aria-label="Choose what to find">
+          <a href="?category=parking{% if location %}&amp;location={{ location|urlencode }}{% endif %}{% if arrival %}&amp;arrival={{ arrival|urlencode }}{% endif %}{% if departure %}&amp;departure={{ departure|urlencode }}{% endif %}" class="{% if category == 'parking' %}selected{% endif %}">Parking</a>
+          <a href="?category=gas{% if location %}&amp;location={{ location|urlencode }}{% endif %}{% if arrival %}&amp;arrival={{ arrival|urlencode }}{% endif %}{% if departure %}&amp;departure={{ departure|urlencode }}{% endif %}" class="{% if category == 'gas' %}selected{% endif %}">Gas stations</a>
+        </div>
+      </div>
+      {% if category == "gas" %}
+        {% if gas_stations %}
+          <div class="spot-grid">
+            {% for station in gas_stations %}
+              <article class="spot-card fuel-card">
+                <div class="fuel-card-art"><span aria-hidden="true">⛽</span><span class="sample-badge">Sample data</span></div>
+                <div class="spot-info">
+                  <div class="spot-title-row"><h3>{{ station.name }}</h3><span class="availability">Demo listing</span></div>
+                  <p class="spot-address">{{ station.address }}</p>
+                  <p class="spot-address">{{ station.fuel }}</p>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state"><h3>No gas stations found</h3><p>Try a Long Island neighborhood or a supported Seattle location.</p></div>
+        {% endif %}
+      {% elif spots %}
+        <div class="spot-grid">
+          {% for spot in spots %}
+            <article class="spot-card parking-result" data-space-id="{{ spot.space_id }}"
+                     data-available="{{ spot.available|yesno:'true,false' }}"
+                     data-can-reserve="{{ spot.can_reserve|yesno:'true,false' }}"
+                     data-requires-student="{{ spot.requires_student|yesno:'true,false' }}"
+                     data-school-approved="{{ spot.school_approved|yesno:'true,false' }}"
+                     data-space-authorized="{{ spot.space_authorized|yesno:'true,false' }}">
+              <div class="spot-illustration {{ spot.color }}">
+                <span class="spot-sun"></span><span class="spot-building building-one"></span><span class="spot-building building-two"></span><span class="spot-building building-three"></span>
+                <span class="spot-car"><i></i></span>
+                <span class="spot-pin">{{ spot.icon }}</span>
+                {% if spot.is_sample %}<span class="spot-badge">Sample data</span>{% else %}<span class="spot-badge verified-badge">Listed location</span>{% endif %}
+              </div>
+              <div class="spot-info">
+                <div class="spot-title-row"><h3>{{ spot.name }}</h3><span class="availability spot-availability">{% if spot.is_booked %}Booked{% elif not spot.school_approved %}School approval pending{% elif not spot.space_authorized %}Authorized schedule pending{% elif spot.available %}Available{% else %}Unavailable{% endif %}</span></div>
+                <p class="spot-type">{{ spot.space_type }}{% if spot.is_sample %} · Sample data{% else %} · Location listing{% endif %}</p>
+                {% if spot.school_name %}<p class="spot-type">{{ spot.school_name }}{% if spot.space_number %} · Space {{ spot.space_number }}{% endif %}</p>{% endif %}
+                <p class="spot-address"><span aria-hidden="true">⌖</span> {{ spot.address }}</p>
+                {% if spot.distance_miles != None %}<p class="spot-type">{{ spot.distance_miles }} mi away</p>{% endif %}
+                {% if spot.authorized_schedules %}<p class="spot-type">Authorized hours: {% for hours in spot.authorized_schedules %}{{ hours }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+                <div class="feature-list">{% for feature in spot.features %}<span>{{ feature }}</span>{% endfor %}</div>
+                <div class="spot-footer">
+                  <p><strong>${{ spot.price }}</strong><span> / hour</span></p>
+                  <span class="availability spot-count">{% if spot.available %}1 space{% else %}Unavailable{% endif %}</span>
+                </div>
+                <div class="spot-reserve-action">
+                  {% if not spot.school_approved %}
+                    <span class="spot-unavailable">School participation is not approved</span>
+                  {% elif not spot.space_authorized %}
+                    <span class="spot-unavailable">Authorized parking schedule pending</span>
+                  {% elif spot.available and spot.requires_student and not spot.can_reserve %}
+                    <a class="spot-reserve-link" href="{% url 'student_login' %}">Verified eligible students only <span aria-hidden="true">→</span></a>
+                  {% elif spot.available %}
+                    <a class="spot-reserve-link" href="{% url 'reservation_new' %}?space={{ spot.space_id }}">Reserve this space <span aria-hidden="true">→</span></a>
+                  {% else %}
+                    <span class="spot-unavailable">Choose another time to reserve</span>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">⌖</span>
+          <h3>No parking spots found</h3>
+          <p>Try Oceanside, Lynbrook, Rockville Centre, or another Long Island neighborhood. Seattle listings remain searchable.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="steps-section" id="how-it-works">
+      <a class="restaurant-shortcut" href="{% url 'restaurant_search' %}">
+        <span><strong>Making dinner plans?</strong><small>Explore sample restaurant availability in Seattle.</small></span>
+        <span aria-hidden="true">Find a table →</span>
+      </a>
+      <p class="section-kicker">PARKING, SIMPLIFIED</p>
+      <h2>Three steps to <span>park happy.</span></h2>
+      <div class="steps-grid">
+        <article class="step"><span class="step-number">01</span><div class="step-icon">⌕</div><h3>Find your spot</h3><p>Search near where you need to be and compare convenient options.</p></article>
+        <article class="step"><span class="step-number">02</span><div class="step-icon">◷</div><h3>Choose your time</h3><p>Tell us when you’re arriving and leaving to plan your parking.</p></article>
+        <article class="step"><span class="step-number">03</span><div class="step-icon">↗</div><h3>Arrive with ease</h3><p>Know where you’re going before you set off. No circling required.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="host">
+    <a class="brand footer-brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">P</span><span>parking<span class="brand-light">breeze</span></span></a>
+    <p>Make room for what matters.</p>
+    <span>© 2026 Parkingbreeze · Demo experience</span>
+  </footer>
+  {% include "reservations/bottom_navigation.html" with active_page="home" %}
+  {{ map_spots|json_script:"map-locations" }}
+  {{ map_center|json_script:"map-center" }}
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="{% static 'reservations/app.js' %}" defer></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("{% url 'service_worker' %}");
+    }
+  </script>
+</body>
+</html>

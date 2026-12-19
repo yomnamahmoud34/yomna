@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: parking-breeze
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: bash build.sh
+    startCommand: bash start.sh
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: parking-breeze-db
+          property: connectionString
+      - key: WEB_CONCURRENCY
+        value: "2"
+
+databases:
+  - name: parking-breeze-db
+    databaseName: parking_breeze
+    user: parking_breeze
+    plan: free
+    region: oregon

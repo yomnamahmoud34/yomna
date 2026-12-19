@@ -1,0 +1,29 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1769d2">
+  {% if payment.status == "pending" %}<meta http-equiv="refresh" content="5">{% endif %}
+  <link rel="apple-touch-icon" href="{% static 'reservations/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'reservations/manifest.json' %}">
+  <link rel="stylesheet" href="{% static 'reservations/styles.css' %}">
+  <title>Payment status — Parking Breeze</title>
+</head>
+<body class="booking-page">
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark">P</span><span>parking<span class="brand-light">breeze</span></span></a>
+  </header>
+  <main>
+    <section class="booking-hero">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> STRIPE TEST CHECKOUT</p>
+      <h1>{% if payment.status == "succeeded" %}Payment confirmed.{% elif payment.status == "failed" %}Payment not completed.{% else %}Payment processing.{% endif %}</h1>
+      <p>{% if payment.status == "pending" %}Waiting for Stripe to confirm your payment. This page checks again automatically.{% elif payment.status == "succeeded" %}Your {{ payment.get_kind_display|lower }} payment of ${{ payment.amount }} was confirmed in Stripe test mode.{% else %}This payment did not complete. No active reservation or extension was created.{% endif %}</p>
+      <p>Payment reference {{ payment.reference|slice:":8"|upper }} · no card details are stored by Parking Breeze.</p>
+      <a class="reservation-button" href="{% url 'reservation_history' %}">View bookings <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  {% include "reservations/bottom_navigation.html" with active_page="bookings" %}
+</body>
+</html>

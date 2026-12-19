@@ -1,0 +1,136 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1769d2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Parking Breeze">
+  <link rel="apple-touch-icon" href="{% static 'reservations/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'reservations/manifest.json' %}">
+  <link rel="icon" href="{% static 'reservations/icon.svg' %}" type="image/svg+xml">
+  <title>My bookings — Parkingbreeze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'reservations/styles.css' %}">
+</head>
+<body class="booking-page">
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}" aria-label="Parkingbreeze home">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>parking<span class="brand-light">breeze</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-link" href="{% url 'home' %}">Find parking</a>
+      <a class="nav-link" href="{% url 'reservation_new' %}">Reserve parking</a>
+      <a class="nav-link active" href="{% url 'reservation_history' %}">My bookings</a>
+      <a class="nav-link" href="{% url 'restaurant_search' %}">Restaurants</a>
+    </nav>
+    <a class="host-link" href="{% url 'reservation_new' %}">New reservation <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="booking-hero history-hero">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR PARKING, ALL IN ONE PLACE</p>
+      <h1>Booking history.</h1>
+      <p>View your reservations, payment records, and simulated vehicle detection events.</p>
+    </section>
+    <section class="history-section">
+      {% if messages %}
+        <div class="history-messages">
+          {% for message in messages %}
+            <p class="history-message {{ message.tags }}" role="status">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% if reservations %}
+        <div class="history-list">
+          {% for reservation in reservations %}
+            <article class="history-card">
+              <div class="history-card-heading">
+                <div>
+                  <p class="section-kicker">BOOKING {{ reservation.public_reference|slice:":8"|upper }}</p>
+                  <h2>{{ reservation.space.name }}</h2>
+                </div>
+                <span class="status-pill status-{{ reservation.status }}">{{ reservation.get_status_display }}</span>
+              </div>
+              <p class="history-address">{{ reservation.space.address }}</p>
+              <div class="history-details">
+                <div><span>Arrival</span><strong>{{ reservation.arrival_at|date:"D, M j · g:i A" }}</strong></div>
+                <div><span>Departure</span><strong>{{ reservation.departure_at|date:"D, M j · g:i A" }}</strong></div>
+                <div><span>Arrival deadline</span><strong>{{ reservation.arrival_deadline|date:"D, M j · g:i A" }}</strong></div>
+                <div><span>Total paid</span><strong>${{ reservation.total_paid }}</strong></div>
+              </div>
+              <div class="history-records">
+                <div>
+                  <h3>Payments</h3>
+                  {% for payment in reservation.payments.all %}
+                  <p>{{ payment.get_kind_display }} · ${{ payment.amount }} · {{ payment.get_status_display }} · {% if payment.simulated %}Simulated{% else %}Stripe test mode{% endif %} · {{ payment.created_at|date:"M j, g:i A" }}</p>
+                  {% if payment.status == "pending" %}
+                    <form method="post" action="{% url 'cancel_pending_payment' reservation.pk %}">
+                      {% csrf_token %}
+                      <button class="secondary-action" type="submit">Cancel pending checkout</button>
+                    </form>
+                  {% endif %}
+                  {% empty %}
+                    <p>No payment records.</p>
+                  {% endfor %}
+                </div>
+                <div>
+                  <h3>Vehicle detections</h3>
+                  {% for event in reservation.sensor_events.all %}
+                    <p>{{ event.get_event_type_display }} · {{ event.detected_at|date:"M j, g:i A" }} · {{ event.source }}</p>
+                  {% empty %}
+                    <p>No vehicle events yet.</p>
+                  {% endfor %}
+                </div>
+              </div>
+              <div class="history-actions">
+                {% if reservation.status == "payment_pending" %}
+                  <p class="history-message">Payment is pending confirmation. Your space is not yet reserved.</p>
+                {% elif reservation.status == "reserved" or reservation.status == "late" %}
+                  <form method="post" action="{% url 'reservation_extend' reservation.pk %}">
+                    {% csrf_token %}
+                    <button class="secondary-action" type="submit">Extend arrival by 30 min · $5.00</button>
+                  </form>
+                  <form method="post" action="{% url 'reservation_arrival' reservation.pk %}">
+                    {% csrf_token %}
+                    <button class="secondary-action" type="submit">Simulate vehicle arrival</button>
+                  </form>
+                {% elif reservation.status == "occupied" %}
+                  <form method="post" action="{% url 'reservation_departure' reservation.pk %}">
+                    {% csrf_token %}
+                    <button class="secondary-action" type="submit">Simulate vehicle departure</button>
+                  </form>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state history-empty">
+          <span class="empty-icon" aria-hidden="true">P</span>
+          <h3>No bookings yet</h3>
+          <p>Once you reserve a space, it will appear here with payment and vehicle event history.</p>
+          <a class="reservation-button empty-cta" href="{% url 'reservation_new' %}">Reserve a parking space <span aria-hidden="true">→</span></a>
+        </div>
+      {% endif %}
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">P</span><span>parking<span class="brand-light">breeze</span></span></a>
+    <p>Make room for what matters.</p>
+    <span>© 2026 Parkingbreeze · Demo experience</span>
+  </footer>
+  {% include "reservations/bottom_navigation.html" with active_page="bookings" %}
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("{% url 'service_worker' %}");
+    }
+  </script>
+</body>
+</html>

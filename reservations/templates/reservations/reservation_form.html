@@ -1,0 +1,162 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1769d2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Parking Breeze">
+  <link rel="apple-touch-icon" href="{% static 'reservations/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'reservations/manifest.json' %}">
+  <link rel="icon" href="{% static 'reservations/icon.svg' %}" type="image/svg+xml">
+  <title>Reserve parking — Parkingbreeze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'reservations/styles.css' %}">
+</head>
+<body class="booking-page">
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}" aria-label="Parkingbreeze home">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>parking<span class="brand-light">breeze</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-link" href="{% url 'home' %}">Find parking</a>
+      <a class="nav-link active" href="{% url 'reservation_new' %}">Reserve parking</a>
+      <a class="nav-link" href="{% url 'restaurant_search' %}">Restaurants</a>
+    </nav>
+    <a class="host-link" href="{% url 'reservation_history' %}">My bookings <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="booking-hero">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR SPACE, YOUR SCHEDULE</p>
+      <h1>Reserve a parking space.</h1>
+      <p>Choose your spot and times. We’ll check for conflicts and show your total before you confirm.</p>
+    </section>
+
+    <section class="booking-layout">
+      <div class="booking-card">
+        <h2>Reservation details</h2>
+        <p class="booking-card-intro">
+          {% if stripe_enabled %}
+            Payments use Stripe-hosted test checkout. Card details are entered only with Stripe and are never stored by Parking Breeze.
+          {% else %}
+            Reservations use the existing simulated payment flow. No real payment is taken.
+          {% endif %}
+          School lots are reservable only by currently verified students of an approved participating school.
+        </p>
+        <form method="post" class="parking-booking-form">
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="booking-errors" role="alert">{{ form.non_field_errors }}</div>
+          {% endif %}
+          <div class="booking-field">
+            {{ form.space.label_tag }}
+            {{ form.space }}
+            {{ form.space.errors }}
+          </div>
+          <div class="booking-time-grid">
+            <div class="booking-field">
+              {{ form.arrival_at.label_tag }}
+              {{ form.arrival_at }}
+              {{ form.arrival_at.errors }}
+            </div>
+            <div class="booking-field">
+              {{ form.departure_at.label_tag }}
+              {{ form.departure_at }}
+              {{ form.departure_at.errors }}
+            </div>
+          </div>
+          <div class="booking-field">
+            {{ form.customer_name.label_tag }}
+            {{ form.customer_name }}
+            {{ form.customer_name.errors }}
+          </div>
+          <div class="booking-field">
+            {{ form.customer_email.label_tag }}
+            {{ form.customer_email }}
+            {{ form.customer_email.errors }}
+          </div>
+          {% if user.is_authenticated %}
+            <div class="booking-field">
+              {{ form.vehicle.label_tag }}
+              {{ form.vehicle }}
+              {{ form.vehicle.errors }}
+              <small>School-lot reservations require one of your registered vehicles.</small>
+              <a class="profile-text-link" href="{% url 'vehicle_registration' %}">Register or manage a vehicle</a>
+            </div>
+          {% endif %}
+          <button class="reservation-button booking-preview-button" type="submit" name="action" value="preview">Check availability &amp; price <span aria-hidden="true">→</span></button>
+
+          {% if can_confirm %}
+            <div class="booking-quote">
+              <p class="section-kicker">SPACE AVAILABLE</p>
+              <div class="quote-line"><span>{{ selected_space.name }}</span><strong>${{ quote }}</strong></div>
+              <p class="quote-note">Total due now · ${{ selected_space.hourly_rate }} per hour · {{ selected_space.get_space_type_display }}.</p>
+              {% if selected_space.school %}
+                <p class="quote-note">{{ selected_space.school.name }} · Numbered space {{ selected_space.space_number }}. Reservation must fit these authorized hours:</p>
+                <ul class="authorized-schedule-list">
+                  {% for schedule in authorized_schedules %}
+                    <li>{{ schedule.get_weekday_display }} · {{ schedule.opens_at|time:"g:i A" }}–{{ schedule.closes_at|time:"g:i A" }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+              {% if stripe_enabled %}
+                <p class="quote-note">Any late-arrival extension is a separate $5.00 charge, shown before checkout.</p>
+                <button class="reservation-button confirm-booking-button" type="submit" name="action" value="confirm">Continue to Stripe test checkout · ${{ quote }}</button>
+              {% else %}
+                <label class="simulated-payment-check">
+                  {{ form.simulate_payment }}
+                  <span>{{ form.simulate_payment.label }}</span>
+                </label>
+                {{ form.simulate_payment.errors }}
+                <button class="reservation-button confirm-booking-button" type="submit" name="action" value="confirm">Confirm simulated payment · ${{ quote }}</button>
+              {% endif %}
+            </div>
+          {% endif %}
+        </form>
+        <p class="booking-safety-note">
+          {% if stripe_enabled %}Stripe-hosted test checkout handles card entry; Parking Breeze never stores raw card details.{% else %}No card number or real payment details are requested or stored.{% endif %}
+        </p>
+      </div>
+
+      <aside class="space-status-card">
+        <p class="section-kicker">PARKING SPACES</p>
+        <h2>Current status</h2>
+        <p class="status-card-intro">Availability is checked before confirmation. School-space bookings require verified student eligibility.</p>
+        <ul class="space-status-list">
+          {% for item in space_statuses %}
+            <li>
+              <span class="space-status-name">{{ item.space.name }}</span>
+              <span class="status-pill status-{{ item.status }}">{{ item.status|title }}</span>
+              <small>${{ item.space.hourly_rate }} / hour</small>
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="status-key">
+          <span><i class="status-dot available-dot"></i>Available</span>
+          <span><i class="status-dot reserved-dot"></i>Reserved</span>
+          <span><i class="status-dot occupied-dot"></i>Occupied</span>
+          <span><i class="status-dot late-dot"></i>Late</span>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">P</span><span>parking<span class="brand-light">breeze</span></span></a>
+    <p>Make room for what matters.</p>
+    <span>© 2026 Parkingbreeze · Demo experience</span>
+  </footer>
+  {% include "reservations/bottom_navigation.html" with active_page="map" %}
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("{% url 'service_worker' %}");
+    }
+  </script>
+</body>
+</html>

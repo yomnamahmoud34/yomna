@@ -1,0 +1,97 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1769d2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Parking Breeze">
+  <link rel="apple-touch-icon" href="{% static 'reservations/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'reservations/manifest.json' %}">
+  <link rel="icon" href="{% static 'reservations/icon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'reservations/styles.css' %}">
+  <title>Profile — Parking Breeze</title>
+</head>
+<body class="booking-page">
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark">P</span><span>parking<span class="brand-light">breeze</span></span></a>
+  </header>
+  <main>
+    <section class="booking-hero">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> PARKING BREEZE</p>
+      {% if user.is_authenticated %}
+        <h1>Hello, {{ user.first_name|default:user.username }}.</h1>
+        <p>Manage your student eligibility, registered vehicles, and reservations.</p>
+      {% else %}
+        <h1>Your profile.</h1>
+        <p>Create an account to verify student eligibility, register vehicles, and keep a persistent booking history.</p>
+      {% endif %}
+    </section>
+    <section class="profile-content">
+      {% if messages %}
+        {% for message in messages %}<p class="history-message {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+      {% endif %}
+      {% if user.is_authenticated %}
+        <article class="profile-card student-status-card">
+          <h2>Student eligibility</h2>
+          {% if student_profile %}
+            <p><strong>{{ student_profile.school }}</strong> · {{ student_profile.school.get_county_display }}</p>
+            <p>Status: <strong>{{ student_profile.get_verification_status_display }}</strong>{% if student_profile.verified_until %} · valid through {{ student_profile.verified_until }}{% endif %}</p>
+            {% if student_profile.school.participation_status != "approved" %}<p>School participation is awaiting approval. School reservations remain disabled.</p>{% endif %}
+          {% else %}
+            <p>This account does not have a student profile.</p>
+          {% endif %}
+        </article>
+        <article class="profile-card">
+          <div class="profile-card-heading"><h2>Your vehicles</h2><a href="{% url 'vehicle_registration' %}">Add vehicle</a></div>
+          {% for vehicle in vehicles %}
+            <div class="vehicle-profile-row">
+              <p>{{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }} · {{ vehicle.license_plate }}</p>
+              <form method="post" action="{% url 'vehicle_delete' vehicle.pk %}">
+                {% csrf_token %}
+                <button class="secondary-action" type="submit">Remove</button>
+              </form>
+            </div>
+          {% empty %}
+            <p>No vehicles registered yet.</p>
+          {% endfor %}
+        </article>
+        <article class="profile-card">
+          <h2>Recent reservations</h2>
+          {% for reservation in student_reservations %}
+            <p>{{ reservation.space.name }} · {{ reservation.get_status_display }} · {{ reservation.arrival_at|date:"M j, g:i A" }}</p>
+          {% empty %}
+            <p>No account-linked reservations yet.</p>
+          {% endfor %}
+          <a href="{% url 'reservation_history' %}">View all bookings</a>
+        </article>
+        <form method="post" action="{% url 'student_logout' %}">{% csrf_token %}<button class="secondary-action" type="submit">Sign out</button></form>
+      {% else %}
+        <article class="profile-card">
+          <h2>Student access</h2>
+          <p>School parking requires current staff-verified eligibility, an approved participating school, and a registered vehicle.</p>
+          <a class="reservation-button" href="{% url 'student_register' %}">Create student account <span aria-hidden="true">→</span></a>
+          <a class="profile-text-link" href="{% url 'student_login' %}">Already registered? Sign in</a>
+        </article>
+      {% endif %}
+      <article class="profile-card">
+        <h2>Install Parking Breeze</h2>
+        <p>Add the app to your home screen for a full-screen experience. On iPhone, use Safari’s Share button and choose “Add to Home Screen”. On Android, use your browser menu and choose “Install app” or “Add to Home screen”.</p>
+        <a class="reservation-button" href="{% url 'home' %}">Explore parking <span aria-hidden="true">→</span></a>
+      </article>
+      <article class="profile-card">
+        <h2>Demo data and payments</h2>
+        <p>Listings labeled “Sample data” are illustrative, not verified real-world locations. Without Stripe test credentials, reservations use simulated payments. When configured, Stripe-hosted test checkout handles card data; Parking Breeze never stores raw card details.</p>
+        <a class="reservation-button" href="{% url 'operator_registration' %}">Register an authorized space <span aria-hidden="true">→</span></a>
+      </article>
+    </section>
+  </main>
+  {% include "reservations/bottom_navigation.html" with active_page="profile" %}
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("{% url 'service_worker' %}");
+    }
+  </script>
+</body>
+</html>
